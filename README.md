@@ -1,25 +1,20 @@
 # Mapa de calor de toques
 
-Ferramenta para ver, sobre o mockup de uma tela, onde os usuários tocam a partir de um CSV de eventos. Gera ranking de áreas, insights e PDF.
+Ferramenta para ver, sobre os prints das telas, onde os usuários tocam a partir de um CSV de eventos. Várias telas, ranking por tela e entre telas, insights, PDF e "Mapear com Claude".
 
 ## Estrutura
-- `public/`: o site (HTML estático). É o que o Cloudflare Pages publica.
-- `worker/worker.js`: referência do Worker que faz o "Mapear com Claude". Ele roda separado no Cloudflare e não é publicado pelo Pages.
+- `public/`: o site (HTML estático, prints de exemplo).
+- `src/index.js`: o Worker. Serve o site e a rota `POST /api/map` do "Mapear com Claude".
+- `wrangler.jsonc`: configuração do Worker `mapadecalor`.
 
-## Deploy (Cloudflare Pages ligado a este repositório)
-- Framework preset: None
-- Build command: vazio
-- Build output directory: `public`
+## Deploy
+O Worker `mapadecalor` no Cloudflare está ligado a este repositório: cada push na `main` publica sozinho.
 
-Cada push na `main` publica o site sozinho.
-
-## Worker
-Variáveis no Worker `mapa-de-calor` (Settings > Variables and Secrets):
+Secret no Worker (Settings > Variables and Secrets):
 - `ANTHROPIC_API_KEY` (Secret)
-- `ALLOWED_ORIGIN` (Text): endereço do site no Pages. Aceita os subendereços de deploy.
-- `MODEL` (Text, opcional)
+- `MODEL` (Text, opcional; padrão `claude-sonnet-5-5`)
 
-A URL do Worker fica em `public/index.html`, na constante `MAP_ENDPOINT`.
+A rota `/api/map` só aceita chamadas da própria página.
 
 ## Dados
-O CSV é lido só no navegador. No "Mapear com Claude", o mockup reduzido e os nomes dos eventos vão para o Worker e dele para a API da Anthropic.
+O CSV é lido só no navegador. No "Mapear com Claude", o print da tela (reduzido) e os nomes dos eventos vão para o Worker e dele para a API da Anthropic. Telas e áreas ficam salvas no navegador de cada pessoa.

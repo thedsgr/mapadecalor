@@ -218,8 +218,8 @@ dialog img{max-width:100%;max-height:70vh;display:block;margin:10px auto}
 <dialog id="dlg"><b>Seu PDF está pronto</b><p class="note">O download direto não está disponível aqui. Abra o PDF e salve pelo visualizador.</p><div class="row" style="margin-top:12px"><a class="cta" id="dlgLink" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:10px;font-weight:600;text-decoration:none">Abrir PDF</a><button class="cta" id="dlgClose">Fechar</button></div></dialog>
 <div class="toast" id="toast"></div>
 <script>
-/* Cole aqui a URL do seu Worker para ligar o "Mapear com Claude" (ex.: https://mapa-calor-api.seu-usuario.workers.dev). Vazio = botão escondido. */
-const MAP_ENDPOINT='https://mapa-de-calor.jobsvinidesign.workers.dev';
+/* Rota do "Mapear com Claude", servida pelo próprio Worker (src/index.js). Vazio = botão escondido. */
+const MAP_ENDPOINT='/api/map';
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -564,7 +564,7 @@ $('#bCsv').addEventListener('click',async()=>{if(!st.rows.length)return toast('S
 let sample=null;
 async function toPng(blob,max=1568){const im=await createImageBitmap(blob),k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/png'))}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
-if(MAP_ENDPOINT&&/^https:\/\//.test(MAP_ENDPOINT))sample={json:async(prompt,o)=>{const img=await b64(await toPng(o.images[0]));
+if(MAP_ENDPOINT&&/^(https:\/\/|\/)/.test(MAP_ENDPOINT))sample={json:async(prompt,o)=>{const img=await b64(await toPng(o.images[0]));
   const r=await fetch(MAP_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,image:img,media_type:'image/png'})});
   const d=await r.json().catch(()=>({error:'resposta inválida'}));if(!r.ok||d.error)throw{message:d.error||('HTTP '+r.status)};return d}};
 async function runAi(b){if(!sample)return;

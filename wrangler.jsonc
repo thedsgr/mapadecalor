@@ -1,0 +1,11 @@
+{
+  // Site estático (public/) + rota /api/map do "Mapear com Claude", no mesmo Worker.
+  "name": "mapadecalor",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-13",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}
