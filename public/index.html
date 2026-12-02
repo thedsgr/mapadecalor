@@ -69,6 +69,8 @@ button.sw:hover,.file:hover .sw{background:light-dark(#faf8f2,#1c1c1c)}
 .dts label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--mute)}
 .dts input{font:16px Manrope,sans-serif;min-height:42px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .pop .note{margin:0}
+.perno{display:grid;gap:6px}.perno b{font-size:15px}.perno code{font-size:13px;background:light-dark(#efede6,#222);padding:1px 5px;border-radius:5px}
+.pbtn.off{color:var(--mute)}
 .tg{min-height:42px;padding:0 4px;display:grid;grid-template-columns:40px auto;gap:8px;align-items:center;justify-items:start;font-size:14px;color:var(--mute)}.tg span{grid-area:1/2}.tg[aria-checked=true]{color:var(--ink)}
 .tg::before{content:"";width:40px;height:24px;border-radius:99px;background:light-dark(#d6d3ca,#333);transition:background .15s}
 .tg::after{content:"";grid-area:1/1;width:18px;height:18px;margin-left:3px;border-radius:99px;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .15s}
@@ -150,8 +152,8 @@ dialog img{max-width:100%;max-height:70vh;display:block;margin:10px auto}
 <div class="tb" id="tb">
   <div class="f" id="fMarca"><span>Marca</span><div class="seg" id="gMarca"></div></div>
   <div class="f" id="fFaixa"><label for="sFaixa">Faixa PLD</label><div class="sel" id="selWrap"><select id="sFaixa"></select></div></div>
-  <div class="f per" id="fData" hidden><span>Período</span><button class="pbtn" id="bPer" aria-haspopup="dialog" aria-expanded="false"><span id="perTxt">Todo o período</span></button>
-    <div class="pop" id="pop" role="dialog" aria-label="Escolher período" hidden><div class="pre" id="pre"></div><div class="dts"><label>De<input type="date" id="dIni"></label><label>Até<input type="date" id="dFim"></label></div><p class="note" id="perNote"></p></div></div>
+  <div class="f per" id="fData"><span>Período</span><button class="pbtn" id="bPer" aria-haspopup="dialog" aria-expanded="false"><span id="perTxt">Todo o período</span></button>
+    <div class="pop" id="pop" role="dialog" aria-label="Escolher período" hidden><div id="perNo" class="perno" hidden><b>Seu CSV não tem coluna de data</b><p class="note">Inclua uma coluna <code>data</code> (ou <code>date</code>, <code>dt</code>, <code>dia</code>) com um valor por dia, por exemplo <code>2026-11-30</code> ou <code>30/11/2026</code>. No SQL, é só colocar a data do evento no <code>GROUP BY</code>. Com ela, você filtra por últimos 7 dias, 30 dias, mês ou datas escolhidas.</p></div><div class="pre" id="pre"></div><div class="dts" id="dts"><label>De<input type="date" id="dIni"></label><label>Até<input type="date" id="dFim"></label></div><p class="note" id="perNote"></p></div></div>
   <div class="vr"></div>
   <div class="f"><span>Métrica</span><div class="seg"><button data-m="u" aria-pressed="true" title="Usuários distintos por área">Usuários</button><button data-m="e" aria-pressed="false" title="Total de toques por área">Toques</button></div></div>
 </div>
@@ -259,7 +261,7 @@ function loadCSV(txt){
 function buildFilters(){
   const ms=[...new Set(st.rows.map(r=>r.marca))].filter(Boolean).sort();
   const hu=huM;
-  $('#fData').hidden=!st.hasDate;if(st.hasDate){$('#dIni').min=$('#dFim').min=st.dMin;$('#dIni').max=$('#dFim').max=st.dMax;buildPre()}
+  perMode();if(st.hasDate){$('#dIni').min=$('#dFim').min=st.dMin;$('#dIni').max=$('#dFim').max=st.dMax;buildPre()}
   $('#fMarca').hidden=!st.hasMarca;
   $('#gMarca').innerHTML=['*',...ms].map(m=>{const n=hu(m);return`<button data-mc="${esc(m)}" aria-pressed="${m==st.marca}" title="${n?fmt(n)+' usuários na home':''}">${m=='*'?'Todas':esc(m)}${n?`<em>${fmt(n)}</em>`:''}</button>`}).join('');
   const fs=[...new Set(st.rows.map(r=>r.faixa))].filter(Boolean).sort();
@@ -508,6 +510,12 @@ async function runAi(b){if(!sample)return;
   if(b.isConnected){b.disabled=false;b.textContent='Mapear com Claude'}}
 
 /* ---------- período ---------- */
+function perMode(){
+  const has=st.hasDate;$('#perNo').hidden=has;$('#pre').hidden=!has;$('#dts').hidden=!has;$('#perNote').hidden=!has;
+  $('#bPer').classList.toggle('off',!has);
+  if(!has){$('#perTxt').textContent=st.rows.length?'Sem data no CSV':'Suba um CSV';$('#bPer').classList.remove('on')}
+}
+
 function buildPre(){
   const span=(new Date(st.dMax)-new Date(st.dMin))/864e5+1,[y,m]=st.dMax.split('-').map(Number);
   const mIni=`${y}-${String(m).padStart(2,'0')}-01`,pm=m==1?12:m-1,py=m==1?y-1:y,pIni=`${py}-${String(pm).padStart(2,'0')}-01`,pFim=addD(mIni,-1);
@@ -521,7 +529,7 @@ $('#pre').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!
 document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#fData'))popT(false)});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#pop').hidden){popT(false);$('#bPer').focus()}});
 /* ---------- boot ---------- */
-(async()=>{buildFilters();
+(async()=>{buildFilters();perMode();
   $('#img').src='mockup.png';render()})();
 if(window.claude&&claude.use){claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
   claude.use('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(l&&l.images){sample=s;renderBoxes()}}catch(e){}}).catch(()=>{})}
